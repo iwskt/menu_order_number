@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>セルフオーダー</title>
+<style>
+body{margin:0;background:#f2f2f2;font-family:"Yu Gothic","Meiryo",sans-serif;display:flex;justify-content:center;}
+.phone{width:360px;background:#fff;min-height:100vh;display:flex;flex-direction:column;}
+.header{background:#1aa34a;color:#fff;padding:10px;text-align:center;font-weight:bold;font-size:16px;}
+.screen{flex:1;padding:12px;}
+.display{border:2px solid #1aa34a;border-radius:8px;padding:10px;font-size:20px;text-align:right;margin-bottom:10px;background:#fff;}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.keypad button{padding:18px;font-size:20px;border-radius:8px;border:1px solid #ccc;background:#fafafa;}
+.keypad .ok{background:#1aa34a;color:#fff;font-weight:bold;}
+.keypad .clear{background:#ddd;}
+.cart{background:#f7f7f7;border-radius:8px;padding:8px;margin-top:10px;font-size:14px;}
+.item{border-bottom:1px solid #ddd;padding:6px 0;}
+.qty{display:flex;justify-content:space-between;align-items:center;margin-top:4px;}
+.qty button{padding:4px 10px;font-size:14px;}
+.footer{position:sticky;bottom:0;display:flex;border-top:1px solid #ccc;background:#fff;}
+.footer button{flex:1;padding:14px;border:none;font-size:14px;}
+.footer .main{background:#1aa34a;color:#fff;font-weight:bold;}
+</style>
+</head>
+<body>
+<div class="phone">
+<div class="header">セルフオーダー</div>
+<div id="app" class="screen"></div>
+<div class="footer">
+  <button onclick="state='menu';render()">追加</button>
+  <button onclick="state='confirm';render()">注文</button>
+  <button class="main" onclick="checkout()">会計</button>
+</div>
+</div>
+
+<script>
+let state="start";
+let inputCode="";
+let cart=[];
+
+const menu={
+5101:{name:"セットドリンクバー",price:200},5102:{name:"キッズドリンクバー",price:100},5103:{name:"ドリンクバー単品",price:300},
+3301:{name:"生ビール ジョッキ",price:400},3302:{name:"グラスビール",price:280},3303:{name:"ノンアルコールビール",price:250},3304:{name:"レモンサワー",price:350},3306:{name:"グラッパ",price:300},
+3401:{name:"グラスワイン赤",price:100},3402:{name:"グラスワイン白",price:100},3403:{name:"デカンタ小 赤",price:200},3404:{name:"デカンタ小 白",price:200},3405:{name:"デカンタ大 赤",price:400},3406:{name:"デカンタ大 白",price:400},3407:{name:"マグナム赤",price:1100},3408:{name:"マグナム白",price:1100},3412:{name:"ランブルスコロゼ",price:1100},3413:{name:"ドンラファエロ",price:1100},3414:{name:"ランブルスコセッコ",price:1100},3415:{name:"ベルデッキオ",price:1100},3416:{name:"キャンティ",price:1100},3419:{name:"キャンティ ルフィナ",price:2200},
+1423:{name:"生ハムとモッツァレラ",price:500},1422:{name:"生ハム",price:320},1417:{name:"カプレーゼ",price:430},1408:{name:"蒸し鶏の香味ソース",price:280},1406:{name:"小エビのカクテル",price:280},
+1401:{name:"辛味チキン",price:300},1405:{name:"エスカルゴ",price:400},1410:{name:"ムール貝",price:400},1407:{name:"チョリソー",price:400},1404:{name:"ポップコーンシュリンプ",price:300},1402:{name:"アロスティチーニ",price:400},1452:{name:"アロスティチーニW",price:800},1403:{name:"ほうれん草のソテー",price:200},1416:{name:"ポテトのグリル",price:300},1425:{name:"青豆サラダ",price:200},1413:{name:"キャロットラペ",price:200},
+1202:{name:"小エビのサラダ",price:350},1209:{name:"チキンのサラダ",price:350},1205:{name:"わかめサラダ",price:350},5305:{name:"ドレッシング",price:500},
+1307:{name:"たまねぎのズッパ",price:300},1301:{name:"コーンスープ",price:150},1305:{name:"ミネストローネ",price:300},
+3110:{name:"フォッカチオ",price:150},3111:{name:"ガーリックフォッカチオ",price:200},3113:{name:"タラコフォッカチオ",price:250},3114:{name:"チーズフォッカチオ",price:250},3112:{name:"シナモンフォッカチオ",price:200},
+2203:{name:"マルゲリータピザ",price:400},2208:{name:"ソーセージピザ",price:400},2206:{name:"コーンピザ",price:400},2204:{name:"野菜ピザ",price:400},
+2101:{name:"ミラノ風ドリア",price:300},2103:{name:"半熟ドリア",price:350},2108:{name:"焼チーズドリア",price:350},2110:{name:"タラコドリア",price:400},2115:{name:"グラタン",price:430},
+2301:{name:"タラコパスタ",price:400},2305:{name:"カルボナーラ",price:500},2318:{name:"半熟カルボナーラ",price:550},2320:{name:"小エビタラコ",price:540},2304:{name:"パルマ風",price:400},2321:{name:"きのこクリーム",price:600},2328:{name:"イカ墨",price:500},2306:{name:"ミートソース",price:400},2316:{name:"半熟ミート",price:450},2310:{name:"ボンゴレ",price:500},2303:{name:"ペペロンチーノ",price:300},2317:{name:"半熟ペペロンチーノ",price:350},2325:{name:"アラビアータ",price:430},4307:{name:"粉チーズ",price:100},4301:{name:"半熟卵",price:50},5306:{name:"オリーブオイル",price:1200},
+2418:{name:"ミックスグリル",price:650},2406:{name:"ハンバーグ",price:400},2403:{name:"チーズハンバーグ",price:500},2407:{name:"ディアボラハンバーグ",price:500},
+2402:{name:"若鶏ディアボラ",price:500},2404:{name:"チキンチーズ焼き",price:500},2419:{name:"ビーフステーキ",price:1090},2417:{name:"ラムステーキ",price:1090},4304:{name:"野菜ソース",price:100},
+3101:{name:"ライス",price:150},3102:{name:"ラージライス",price:200},3103:{name:"スモールライス",price:100},
+3206:{name:"プリン",price:250},3906:{name:"プリン後",price:250},3212:{name:"プリンティラミス",price:500},3912:{name:"プリンティラミス後",price:500},3201:{name:"ティラミス",price:300},3901:{name:"ティラミス後",price:300},3205:{name:"ジェラート",price:250},3905:{name:"ジェラート後",price:250},3216:{name:"チョコジェラート",price:500},3916:{name:"チョコジェラート後",price:500},3207:{name:"チョコケーキ",price:300},3907:{name:"チョコケーキ後",price:300},3213:{name:"トリフアイス",price:350},3913:{name:"トリフアイス後",price:350},3215:{name:"コーヒーゼリー",price:350},3915:{name:"コーヒーゼリー後",price:350},3214:{name:"ジェラートフォッカチオ",price:450},3914:{name:"ジェラートフォッカチオ後",price:450}
+};
+
+function render(){
+const app=document.getElementById("app");
+
+if(state==="start"){
+app.innerHTML=`
+<p>QRコードを読み取りました</p>
+<button onclick="state='menu';render()">注文開始</button>`;
+}
+
+if(state==="menu"){
+app.innerHTML=`
+<div class="display">${inputCode||"---"}</div>
+<div class="keypad">
+${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="addDigit(${n})">${n}</button>`).join("")}
+<button class="clear" onclick="clearCode()">C</button>
+<button onclick="addDigit(0)">0</button>
+<button class="ok" onclick="submitCode()">OK</button>
+</div>
+${renderCart()}`;
+}
+
+if(state==="confirm"){
+app.innerHTML=`
+<h3>注文確認</h3>
+${cart.map(i=>`<div class="item">${i.name} ×${i.qty} = ${i.qty*i.price}円</div>`).join("")}
+<h3>合計 ${getTotal()}円</h3>`;
+}
+}
+
+function addDigit(n){inputCode+=n;render();}
+function clearCode(){inputCode="";render();}
+
+function submitCode(){
+if(menu[inputCode]){
+let f=cart.find(i=>i.code==inputCode);
+if(f)f.qty++; else cart.push({...menu[inputCode],code:inputCode,qty:1});
+inputCode="";
+}else alert("番号がありません");
+render();
+}
+
+function changeQty(code,d){
+let i=cart.find(x=>x.code==code);
+if(!i)return;
+i.qty+=d;
+if(i.qty<=0)cart=cart.filter(x=>x.code!=code);
+render();
+}
+
+function renderCart(){
+if(cart.length===0)return "";
+return `<div class="cart">
+${cart.map(i=>`<div class="item">${i.name}
+<div class="qty">
+<button onclick="changeQty(${i.code},-1)">-</button>
+${i.qty}
+<button onclick="changeQty(${i.code},1)">+</button>
+</div></div>`).join("")}
+<strong>合計 ${getTotal()}円</strong>
+</div>`;
+}
+
+function getTotal(){return cart.reduce((a,b)=>a+b.price*b.qty,0);}
+function checkout(){alert("会計: "+getTotal()+"円");}
+
+render();
+</script>
+</body>
+</html>
